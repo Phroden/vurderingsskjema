@@ -296,6 +296,53 @@
     white-space:nowrap;
   }
   .btn-rediger:hover { border-color:var(--border-focus); color:var(--text); }
+
+  /* KALENDER */
+  .kal-header {
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:1.25rem;
+  }
+  .kal-ukedager {
+    display:grid; grid-template-columns:repeat(7,1fr);
+    margin-bottom:4px;
+  }
+  .kal-ukedag {
+    text-align:center; font-size:11px; font-weight:600;
+    text-transform:uppercase; letter-spacing:0.05em;
+    color:var(--text-muted); padding:4px 0;
+  }
+  .kal-dager {
+    display:grid; grid-template-columns:repeat(7,1fr);
+    gap:4px;
+  }
+  .kal-dag {
+    min-height:72px; padding:5px 6px;
+    border:1px solid var(--border); border-radius:var(--radius);
+    background:var(--surface); vertical-align:top;
+    font-size:12px;
+  }
+  .kal-dag.annen-maned { background:var(--bg); }
+  .kal-dag.i-dag { border-color:#a09e96; }
+  .kal-dag-nr {
+    font-size:11px; font-weight:600; color:var(--text-muted);
+    margin-bottom:3px;
+  }
+  .kal-dag.i-dag .kal-dag-nr {
+    display:inline-flex; align-items:center; justify-content:center;
+    width:18px; height:18px; border-radius:50%;
+    background:var(--accent); color:var(--accent-fg); font-size:10px;
+  }
+  .kal-pill {
+    display:block; padding:2px 5px; border-radius:3px;
+    font-size:10px; font-weight:500; margin-bottom:2px;
+    cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    transition:opacity 0.1s;
+  }
+  .kal-pill:hover { opacity:0.75; }
+  .kal-pill.stor    { background:#fcebeb; color:#a32d2d; }
+  .kal-pill.middels { background:#faeeda; color:#633806; }
+  .kal-pill.liten   { background:#eaf3de; color:#3b6d11; }
+  .kal-pill.ingen   { background:#f1efe8; color:#6b6962; }
 </style>
 </head>
 <body>
@@ -304,6 +351,7 @@
   <div class="tabs">
     <button class="tab active" onclick="byttTab('skjema',this)">Registrer vurdering</button>
     <button class="tab" onclick="byttTab('oversikt',this)">Oversikt <span class="count-badge" id="count-badge">–</span></button>
+    <button class="tab" onclick="byttTab('kalender',this)">Kalender</button>
   </div>
 
   <!-- SKJEMA -->
@@ -392,7 +440,7 @@
 
         <button class="btn-primary" id="lagre-btn" onclick="lagreVurdering()">
           <div class="spinner" id="spinner"></div>
-          <span id="btn-tekst">Lagre i Notion</span>
+          <span id="btn-tekst">Lagre vurdering</span>
         </button>
 
         <div class="toast" id="toast"></div>
@@ -446,6 +494,17 @@
       </div>
     </div>
   </div>
+  <!-- KALENDER -->
+  <div id="panel-kalender" class="panel">
+    <div class="card">
+      <div class="kal-header">
+        <button class="btn-secondary" onclick="endreManed(-1)">‹</button>
+        <span id="kal-tittel" style="font-size:16px;font-weight:600;"></span>
+        <button class="btn-secondary" onclick="endreManed(1)">›</button>
+      </div>
+      <div id="kal-grid"></div>
+    </div>
+  </div>
 
 </div>
 <script>
@@ -458,7 +517,8 @@ function byttTab(navn, el) {
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
   el.classList.add('active');
   document.getElementById('panel-' + navn).classList.add('active');
-  if (navn === 'oversikt' && alleVurderinger.length === 0) hentVurderinger();
+  if ((navn === 'oversikt' || navn === 'kalender') && alleVurderinger.length === 0) hentVurderinger();
+  if (navn === 'kalender') visKalender();
 }
 
 const LAERERE = {
@@ -505,6 +565,70 @@ document.getElementById('dato').addEventListener('change', function () {
   const y = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
   document.getElementById('uke').value = Math.ceil((((d - y) / 86400000) + 1) / 7);
 });
+
+// ── KALENDER ─────────────────────────────────────────────────────────────────
+let kalDato = new Date();
+
+function endreManed(retning) {
+  kalDato.setMonth(kalDato.getMonth() + retning);
+  visKalender();
+}
+
+function visKalender() {
+  const år = kalDato.getFullYear();
+  const mnd = kalDato.getMonth();
+  const iDag = new Date();
+
+  const månedNavn = new Date(år, mnd, 1).toLocaleDateString('nb-NO', { month:'long', year:'numeric' });
+  document.getElementById('kal-tittel').textContent =
+    månedNavn.charAt(0).toUpperCase() + månedNavn.slice(1);
+
+  const førsteDag = new Date(år, mnd, 1);
+  const sisteDag  = new Date(år, mnd + 1, 0);
+
+  let startOffset = førsteDag.getDay() - 1;
+  if (startOffset < 0) startOffset = 6;
+
+  const dager = [];
+  for (let i = startOffset - 1; i >= 0; i--) {
+    dager.push({ dato: new Date(år, mnd, -i), annen: true });
+  }
+  for (let i = 1; i <= sisteDag.getDate(); i++) {
+    dager.push({ dato: new Date(år, mnd, i), annen: false });
+  }
+  while (dager.length % 7 !== 0) {
+    const neste = new Date(år, mnd + 1, dager.length - sisteDag.getDate() - startOffset + 1);
+    dager.push({ dato: neste, annen: true });
+  }
+
+  const ukedager = ['Man','Tir','Ons','Tor','Fre','Lør','Søn'];
+  let html = '<div class="kal-ukedager">';
+  ukedager.forEach(d => html += `<div class="kal-ukedag">${d}</div>`);
+  html += '</div><div class="kal-dager">';
+
+  dager.forEach(({ dato, annen }) => {
+    const datoStr = dato.toISOString().slice(0,10);
+    const erIDag  = dato.toDateString() === iDag.toDateString();
+    const vurderinger = alleVurderinger.filter(v => v.dato === datoStr);
+
+    let cls = 'kal-dag';
+    if (annen) cls += ' annen-maned';
+    if (erIDag) cls += ' i-dag';
+
+    let pills = '';
+    vurderinger.forEach(v => {
+      const pillCls = v.type.startsWith('Stor') ? 'stor'
+                    : v.type.startsWith('Middels') ? 'middels'
+                    : v.type ? 'liten' : 'ingen';
+      pills += `<span class="kal-pill ${pillCls}" onclick="startRediger('${v.id}')" title="${esc(v.tittel)}">${esc(v.fag || v.tittel)}</span>`;
+    });
+
+    html += `<div class="${cls}"><div class="kal-dag-nr">${dato.getDate()}</div>${pills}</div>`;
+  });
+
+  html += '</div>';
+  document.getElementById('kal-grid').innerHTML = html;
+}
 
 function visToast(msg, type) {
   const t = document.getElementById('toast');
@@ -568,8 +692,8 @@ async function lagreVurdering() {
     document.querySelectorAll('.type-knapp').forEach(b => b.classList.remove('valgt'));
     document.getElementById('rediger-id').value = '';
     document.getElementById('rediger-banner').classList.remove('synlig');
-    document.getElementById('btn-tekst').textContent = 'Lagre i Notion';
-    alleVurderinger = [];
+    document.getElementById('btn-tekst').textContent = 'Lagre vurdering';
+    if (erRediger) { alleVurderinger = []; if (document.getElementById('kal-grid').innerHTML) visKalender(); }
   } catch (e) {
     visToast('✗ Feil: ' + e.message, 'error');
   } finally {
@@ -683,7 +807,7 @@ function startRediger(id) {
   else if (v.type.startsWith('Liten'))   document.querySelector('.liten-btn').classList.add('valgt');
 
   document.getElementById('rediger-banner').classList.add('synlig');
-  document.getElementById('btn-tekst').textContent = 'Oppdater i Notion';
+  document.getElementById('btn-tekst').textContent = 'Oppdater vurdering';
 
   // Bytt til skjema-fanen
   document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
@@ -696,7 +820,7 @@ function startRediger(id) {
 function avbrytRediger() {
   document.getElementById('rediger-id').value = '';
   document.getElementById('rediger-banner').classList.remove('synlig');
-  document.getElementById('btn-tekst').textContent = 'Lagre i Notion';
+  document.getElementById('btn-tekst').textContent = 'Lagre vurdering';
   ['tittel','dato','uke','kommentar'].forEach(id => document.getElementById(id).value = '');
   document.getElementById('fag').selectedIndex = 0;
   oppdaterLaerere();

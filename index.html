@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Vurderingsregistrering</title>
+<title>Vurderingsoversikt</title>
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -18,8 +18,10 @@
     --accent-fg: #ffffff;
     --success-bg: #eaf3de;
     --success-text: #3b6d11;
+    --success-border: #c0dd97;
     --danger-bg: #fcebeb;
     --danger-text: #a32d2d;
+    --danger-border: #f09595;
     --radius: 8px;
     --radius-lg: 12px;
   }
@@ -29,67 +31,56 @@
     background: var(--bg);
     color: var(--text);
     min-height: 100vh;
-    display: flex;
-    align-items: flex-start;
-    justify-content: center;
     padding: 2rem 1rem;
   }
+
+  .container { max-width: 820px; margin: 0 auto; }
+
+  .tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .tab {
+    padding: 10px 18px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-muted);
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: inherit;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--text); border-bottom-color: var(--accent); }
 
   .card {
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
-    padding: 2rem;
-    width: 100%;
-    max-width: 520px;
+    padding: 1.75rem;
   }
 
-  .header {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 1.75rem;
-    padding-bottom: 1.25rem;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .header-icon {
-    width: 36px;
-    height: 36px;
-    background: var(--accent);
-    border-radius: var(--radius);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .header-icon svg { color: var(--accent-fg); }
-
-  .header h1 {
-    font-size: 17px;
-    font-weight: 600;
-    letter-spacing: -0.02em;
-  }
-
-  .header p {
-    font-size: 12px;
-    color: var(--text-muted);
-    margin-top: 1px;
-  }
+  .panel { display: none; }
+  .panel.active { display: block; }
 
   .form-grid { display: grid; gap: 14px; }
-
   .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 
   label {
     display: block;
-    font-size: 12px;
-    font-weight: 500;
+    font-size: 11px;
+    font-weight: 600;
     color: var(--text-muted);
     text-transform: uppercase;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.06em;
     margin-bottom: 5px;
   }
+  .req { color: #c04a2a; }
 
   input, select, textarea {
     width: 100%;
@@ -101,38 +92,25 @@
     border: 1px solid var(--border);
     border-radius: var(--radius);
     outline: none;
-    transition: border-color 0.15s;
+    transition: border-color 0.15s, box-shadow 0.15s;
     appearance: none;
     -webkit-appearance: none;
   }
-
   select {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b6962' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 10px center;
     padding-right: 30px;
   }
-
   input:focus, select:focus, textarea:focus {
     border-color: var(--border-focus);
     box-shadow: 0 0 0 3px rgba(26,25,23,0.06);
   }
+  textarea { resize: vertical; min-height: 68px; line-height: 1.5; }
 
-  textarea {
-    resize: vertical;
-    min-height: 72px;
-    line-height: 1.5;
-  }
+  .divider { height: 1px; background: var(--border); margin: 4px 0; }
 
-  .req { color: #c04a2a; margin-left: 2px; }
-
-  .divider {
-    height: 1px;
-    background: var(--border);
-    margin: 4px 0;
-  }
-
-  button[type="submit"] {
+  .btn-primary {
     width: 100%;
     padding: 11px;
     font-size: 14px;
@@ -144,16 +122,29 @@
     border-radius: var(--radius);
     cursor: pointer;
     transition: opacity 0.15s, transform 0.1s;
-    margin-top: 4px;
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
+    margin-top: 4px;
   }
+  .btn-primary:hover { opacity: 0.85; }
+  .btn-primary:active { transform: scale(0.99); }
+  .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
 
-  button[type="submit"]:hover { opacity: 0.88; }
-  button[type="submit"]:active { transform: scale(0.99); }
-  button[type="submit"]:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-secondary {
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    font-family: inherit;
+    color: var(--text-muted);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-secondary:hover { border-color: var(--border-focus); color: var(--text); }
 
   .toast {
     display: none;
@@ -163,159 +154,336 @@
     font-weight: 500;
     margin-top: 12px;
   }
-
-  .toast.success {
-    display: block;
-    background: var(--success-bg);
-    color: var(--success-text);
-    border: 1px solid #c0dd97;
-  }
-
-  .toast.error {
-    display: block;
-    background: var(--danger-bg);
-    color: var(--danger-text);
-    border: 1px solid #f09595;
-  }
+  .toast.success { display:block; background:var(--success-bg); color:var(--success-text); border:1px solid var(--success-border); }
+  .toast.error   { display:block; background:var(--danger-bg);  color:var(--danger-text);  border:1px solid var(--danger-border); }
 
   .spinner {
-    width: 16px; height: 16px;
-    border: 2px solid rgba(255,255,255,0.3);
-    border-top-color: #fff;
-    border-radius: 50%;
-    animation: spin 0.7s linear infinite;
-    display: none;
+    width:15px; height:15px;
+    border:2px solid rgba(255,255,255,0.3);
+    border-top-color:#fff;
+    border-radius:50%;
+    animation:spin 0.7s linear infinite;
+    display:none;
   }
   @keyframes spin { to { transform: rotate(360deg); } }
+
+  .oversikt-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.25rem;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .filter-row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .filter-row select { width:auto; font-size:13px; padding:7px 28px 7px 10px; }
+
+  .loading-state {
+    text-align:center; padding:2.5rem;
+    color:var(--text-muted); font-size:14px;
+  }
+  .loading-spinner {
+    width:24px; height:24px;
+    border:2px solid var(--border);
+    border-top-color:var(--text-muted);
+    border-radius:50%;
+    animation:spin 0.8s linear infinite;
+    margin:0 auto 12px;
+  }
+
+  .table-wrap { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  thead th {
+    text-align:left;
+    font-size:11px; font-weight:600;
+    text-transform:uppercase; letter-spacing:0.06em;
+    color:var(--text-muted);
+    padding:8px 10px;
+    border-bottom:1px solid var(--border);
+    white-space:nowrap;
+  }
+  tbody tr { border-bottom:1px solid var(--border); transition:background 0.1s; }
+  tbody tr:hover { background:var(--bg); }
+  tbody tr:last-child { border-bottom:none; }
+  td { padding:10px; vertical-align:middle; }
+  .td-tittel { font-weight:500; }
+  .td-dato { color:var(--text-muted); white-space:nowrap; }
+  .td-uke { color:var(--text-muted); text-align:center; }
+
+  .badge {
+    display:inline-block; padding:3px 8px;
+    border-radius:4px; font-size:11px; font-weight:600; white-space:nowrap;
+  }
+  .badge-stor    { background:#fcebeb; color:#a32d2d; }
+  .badge-middels { background:#faeeda; color:#633806; }
+  .badge-liten   { background:#eaf3de; color:#3b6d11; }
+
+  .fag-badge {
+    display:inline-block; padding:2px 7px;
+    border-radius:4px; font-size:11px; font-weight:500;
+    background:#f1efe8; color:#444441;
+  }
+
+  .empty-state {
+    text-align:center; padding:2.5rem;
+    color:var(--text-muted); font-size:14px;
+  }
+
+  .count-badge {
+    display:inline-flex; align-items:center; justify-content:center;
+    min-width:20px; height:20px; padding:0 6px;
+    background:var(--bg); border:1px solid var(--border);
+    border-radius:10px; font-size:11px; font-weight:600;
+    color:var(--text-muted); margin-left:6px;
+  }
+
+  .type-knapper { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
+  .type-knapp {
+    padding:10px 8px;
+    font-size:13px; font-weight:600; font-family:inherit;
+    border-radius:var(--radius);
+    border:2px solid transparent;
+    cursor:pointer;
+    transition:all 0.15s;
+    text-align:center;
+    background:var(--bg);
+    color:var(--text-muted);
+  }
+  .type-knapp .type-dot {
+    display:block; width:10px; height:10px;
+    border-radius:50%; margin:0 auto 5px;
+  }
+  .type-knapp.stor-btn   .type-dot { background:#e24b4a; }
+  .type-knapp.middels-btn .type-dot { background:#ef9f27; }
+  .type-knapp.liten-btn  .type-dot { background:#639922; }
+
+  .type-knapp.stor-btn.valgt    { background:#fcebeb; border-color:#e24b4a; color:#a32d2d; }
+  .type-knapp.middels-btn.valgt { background:#faeeda; border-color:#ef9f27; color:#633806; }
+  .type-knapp.liten-btn.valgt   { background:#eaf3de; border-color:#639922; color:#3b6d11; }
+
+  .type-knapp:hover { border-color:var(--border-focus); color:var(--text); }
 </style>
 </head>
 <body>
+<div class="container">
 
-<div class="card">
-  <div class="header">
-    <div class="header-icon">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
-        <line x1="16" y1="2" x2="16" y2="6"/>
-        <line x1="8" y1="2" x2="8" y2="6"/>
-        <line x1="3" y1="10" x2="21" y2="10"/>
-      </svg>
-    </div>
-    <div>
-      <h1>Ny vurdering</h1>
-      <p>Lagres direkte i Notion → Vurderingsoversikt</p>
+  <div class="tabs">
+    <button class="tab active" onclick="byttTab('skjema',this)">Registrer vurdering</button>
+    <button class="tab" onclick="byttTab('oversikt',this)">Oversikt <span class="count-badge" id="count-badge">–</span></button>
+  </div>
+
+  <!-- SKJEMA -->
+  <div id="panel-skjema" class="panel active">
+    <div class="card">
+      <div class="form-grid">
+
+        <div>
+          <label>Tittel <span class="req">*</span></label>
+          <input id="tittel" type="text" placeholder="f.eks. Periodevurdering – Bilde">
+        </div>
+
+        <div class="row-2">
+          <div>
+            <label>Dato <span class="req">*</span></label>
+            <input id="dato" type="date">
+          </div>
+          <div>
+            <label>Uke</label>
+            <input id="uke" type="number" min="1" max="53" placeholder="auto">
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div>
+            <label>Fag <span class="req">*</span></label>
+            <select id="fag" onchange="oppdaterLaerere()">
+              <option value="">Velg fag...</option>
+              <optgroup label="MK-fag">
+                <option>Bilde</option>
+                <option>Grafisk Design</option>
+                <option>Lyd</option>
+                <option>Mediespesialisering</option>
+                <option>Mediesamfunnet 3</option>
+                <option>Medieuttrykk 3</option>
+                <option>Tekst</option>
+              </optgroup>
+              <optgroup label="Fellesfag">
+                <option>Historie</option>
+                <option>Kroppsøving</option>
+                <option>Norsk</option>
+                <option>Religion og etikk</option>
+              </optgroup>
+              <optgroup label="Annet">
+                <option>Annet</option>
+              </optgroup>
+            </select>
+          </div>
+          <div>
+            <label>Lærer</label>
+            <select id="laerer">
+              <option value="">Velg fag først...</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label>Type vurdering</label>
+          <input type="hidden" id="type" value="">
+          <div class="type-knapper">
+            <button type="button" class="type-knapp stor-btn" onclick="velgType('Stor – prøve/innlevering', this)">
+              <span class="type-dot"></span>Stor<br><span style="font-size:11px;font-weight:400">prøve / innlevering</span>
+            </button>
+            <button type="button" class="type-knapp middels-btn" onclick="velgType('Middels – fremføring/kortprøve', this)">
+              <span class="type-dot"></span>Middels<br><span style="font-size:11px;font-weight:400">fremføring / kortprøve</span>
+            </button>
+            <button type="button" class="type-knapp liten-btn" onclick="velgType('Liten – quiz/muntlig', this)">
+              <span class="type-dot"></span>Liten<br><span style="font-size:11px;font-weight:400">quiz / muntlig</span>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label>Kommentar</label>
+          <textarea id="kommentar" placeholder="Valgfri kommentar..."></textarea>
+        </div>
+
+        <div class="divider"></div>
+
+        <button class="btn-primary" id="lagre-btn" onclick="lagreVurdering()">
+          <div class="spinner" id="spinner"></div>
+          <span id="btn-tekst">Lagre i Notion</span>
+        </button>
+
+        <div class="toast" id="toast"></div>
+      </div>
     </div>
   </div>
 
-  <div class="form-grid">
+  <!-- OVERSIKT -->
+  <div id="panel-oversikt" class="panel">
+    <div class="card">
+      <div class="oversikt-header">
+        <div class="filter-row">
+          <select id="filter-fag" onchange="filtrerTabell()">
+            <option value="">Alle fag</option>
+            <optgroup label="MK-fag">
+              <option>Bilde</option>
+              <option>Medieuttrykk 1</option>
+              <option>Medieuttrykk 3</option>
+              <option>Mediesamfunnet 2</option>
+              <option>Mediesamfunnet 3</option>
+              <option>Mediespesialisering</option>
+              <option>Grafisk Design</option>
+              <option>Lyd</option>
+              <option>Tekst</option>
+            </optgroup>
+            <optgroup label="Fellesfag">
+              <option>Norsk</option>
+              <option>Engelsk</option>
+              <option>Matematikk</option>
+              <option>Historie</option>
+              <option>Religion og etikk</option>
+              <option>Samfunnsfag</option>
+              <option>Kroppsøving</option>
+            </optgroup>
+          </select>
 
-    <div>
-      <label>Tittel <span class="req">*</span></label>
-      <input id="tittel" type="text" placeholder="f.eks. Periodevurdering – Bilde">
-    </div>
-
-    <div class="row-2">
-      <div>
-        <label>Dato <span class="req">*</span></label>
-        <input id="dato" type="date">
+          <select id="filter-type" onchange="filtrerTabell()">
+            <option value="">Alle typer</option>
+            <option value="stor">Stor</option>
+            <option value="middels">Middels</option>
+            <option value="liten">Liten</option>
+          </select>
+        </div>
+        <button class="btn-secondary" onclick="hentVurderinger()">↻ Oppdater</button>
       </div>
-      <div>
-        <label>Uke</label>
-        <input id="uke" type="number" min="1" max="53" placeholder="auto">
-      </div>
-    </div>
-
-    <div class="row-2">
-      <div>
-        <label>Fag <span class="req">*</span></label>
-        <select id="fag">
-          <option value="">Velg fag...</option>
-          <option>Norsk</option>
-          <option>Engelsk</option>
-          <option>Medieproduksjon</option>
-          <option>Matematikk</option>
-          <option>Samfunnsfag</option>
-          <option>Markedsføring</option>
-          <option>Annet</option>
-        </select>
-      </div>
-      <div>
-        <label>Halvår</label>
-        <select id="halvaar">
-          <option value="">Velg...</option>
-          <option>1. halvår</option>
-          <option>2. halvår</option>
-        </select>
-      </div>
-    </div>
-
-    <div class="row-2">
-      <div>
-        <label>Type</label>
-        <select id="type">
-          <option value="">Velg type...</option>
-          <option>Stor – prøve/innlevering</option>
-          <option>Middels – fremføring/kortprøve</option>
-          <option>Liten – quiz/muntlig</option>
-        </select>
-      </div>
-      <div>
-        <label>Lærer</label>
-        <input id="laerer" type="text" placeholder="f.eks. Frode">
+      <div id="oversikt-innhold">
+        <div class="loading-state">
+          <div class="loading-spinner"></div>
+          Laster vurderinger...
+        </div>
       </div>
     </div>
-
-    <div>
-      <label>Kommentar</label>
-      <textarea id="kommentar" placeholder="Valgfri kommentar..."></textarea>
-    </div>
-
-    <div class="divider"></div>
-
-    <button type="submit" id="lagre-btn" onclick="lagreVurdering()">
-      <div class="spinner" id="spinner"></div>
-      <span id="btn-tekst">Lagre i Notion</span>
-    </button>
-
-    <div class="toast" id="toast"></div>
-
   </div>
+
 </div>
-
 <script>
-const PROXY   = 'https://claudelekeplass.phroden.deno.net';
-const DB_ID   = '2d82705e79aa436b9fea3b55005077cb';
+const PROXY = 'https://claudelekeplass.phroden.deno.net';
+const DB_ID = '2d82705e79aa436b9fea3b55005077cb';
+let alleVurderinger = [];
+
+function byttTab(navn, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('panel-' + navn).classList.add('active');
+  if (navn === 'oversikt' && alleVurderinger.length === 0) hentVurderinger();
+}
+
+const LAERERE = {
+  'Bilde':            ['Frode', 'Stian'],
+  'Grafisk Design':   ['Karigrethe'],
+  'Lyd':              ['Knut'],
+  'Mediespesialisering': [],
+  'Mediesamfunnet 3': ['Gunnulv', 'Ida'],
+  'Medieuttrykk 3':   ['Stian'],
+  'Tekst':            ['Gunnulv'],
+};
+
+function oppdaterLaerere() {
+  const fag = document.getElementById('fag').value;
+  const sel = document.getElementById('laerer');
+  sel.innerHTML = '';
+  const lærere = LAERERE[fag];
+  if (!lærere || lærere.length === 0) {
+    sel.innerHTML = '<option value="">Ukjent / ikke satt</option>';
+    return;
+  }
+  if (lærere.length > 1) {
+    sel.innerHTML = '<option value="">Velg lærer...</option>';
+  }
+  lærere.forEach(navn => {
+    const opt = document.createElement('option');
+    opt.value = navn;
+    opt.textContent = navn;
+    sel.appendChild(opt);
+  });
+  if (lærere.length === 1) sel.value = lærere[0];
+}
+
+function velgType(verdi, el) {
+  document.querySelectorAll('.type-knapp').forEach(b => b.classList.remove('valgt'));
+  el.classList.add('valgt');
+  document.getElementById('type').value = verdi;
+}
 
 document.getElementById('dato').addEventListener('change', function () {
   const d = new Date(this.value);
   const day = d.getUTCDay() || 7;
   d.setUTCDate(d.getUTCDate() + 4 - day);
   const y = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
-  const uke = Math.ceil((((d - y) / 86400000) + 1) / 7);
-  document.getElementById('uke').value = uke;
+  document.getElementById('uke').value = Math.ceil((((d - y) / 86400000) + 1) / 7);
 });
 
 function visToast(msg, type) {
   const t = document.getElementById('toast');
   t.textContent = msg;
   t.className = 'toast ' + type;
-  if (type === 'success') setTimeout(() => t.style.display = 'none', 5000);
+  if (type === 'success') setTimeout(() => { t.className = 'toast'; }, 5000);
 }
 
 async function lagreVurdering() {
-  const btn     = document.getElementById('lagre-btn');
+  const btn = document.getElementById('lagre-btn');
   const spinner = document.getElementById('spinner');
-  const btnTxt  = document.getElementById('btn-tekst');
-  const toast   = document.getElementById('toast');
-  toast.className = 'toast';
+  const btnTxt = document.getElementById('btn-tekst');
+  document.getElementById('toast').className = 'toast';
 
   const tittel  = document.getElementById('tittel').value.trim();
   const dato    = document.getElementById('dato').value;
   const fag     = document.getElementById('fag').value;
   const uke     = document.getElementById('uke').value;
   const type    = document.getElementById('type').value;
-  const halvaar = document.getElementById('halvaar').value;
-  const laerer  = document.getElementById('laerer').value.trim();
+  const laerer  = document.getElementById('laerer').value;
   const komm    = document.getElementById('kommentar').value.trim();
 
   if (!tittel) { visToast('⚠ Tittel er påkrevd.', 'error'); return; }
@@ -326,32 +494,31 @@ async function lagreVurdering() {
   spinner.style.display = 'block';
   btnTxt.textContent = 'Lagrer...';
 
-  const properties = {
+  const props = {
     Tittel: { title: [{ text: { content: tittel } }] },
-    Dato:   { date:  { start: dato } },
+    Dato:   { date: { start: dato } },
     Fag:    { select: { name: fag } },
   };
-  if (uke)     properties['Uke']     = { number: parseFloat(uke) };
-  if (type)    properties['Type']    = { select: { name: type } };
-  if (halvaar) properties['Halvår']  = { select: { name: halvaar } };
-  if (laerer)  properties['Lærer']   = { rich_text: [{ text: { content: laerer } }] };
-  if (komm)    properties['Kommentar'] = { rich_text: [{ text: { content: komm } }] };
+  if (uke)     props['Uke']       = { number: parseFloat(uke) };
+  if (type)    props['Type']      = { select: { name: type } };
+  if (laerer)  props['Lærer']     = { rich_text: [{ text: { content: laerer } }] };
+  if (komm)    props['Kommentar'] = { rich_text: [{ text: { content: komm } }] };
 
   try {
     const res = await fetch(`${PROXY}/notion/v1/pages`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ parent: { database_id: DB_ID }, properties })
+      body: JSON.stringify({ parent: { database_id: DB_ID }, properties: props })
     });
-
     const data = await res.json();
     if (!res.ok) throw new Error(data.message || 'Ukjent feil fra Notion');
-
-    visToast('✓ Vurderingen ble lagret i Notion!', 'success');
+    visToast('✓ Vurderingen ble lagret!', 'success');
     ['tittel','dato','uke','kommentar'].forEach(id => document.getElementById(id).value = '');
-    ['fag','halvaar','type'].forEach(id => document.getElementById(id).selectedIndex = 0);
-    document.getElementById('laerer').value = '';
-
+    ['fag'].forEach(id => document.getElementById(id).selectedIndex = 0);
+    oppdaterLaerere();
+    document.getElementById('type').value = '';
+    document.querySelectorAll('.type-knapp').forEach(b => b.classList.remove('valgt'));
+    alleVurderinger = [];
   } catch (e) {
     visToast('✗ Feil: ' + e.message, 'error');
   } finally {
@@ -359,6 +526,89 @@ async function lagreVurdering() {
     spinner.style.display = 'none';
     btnTxt.textContent = 'Lagre i Notion';
   }
+}
+
+async function hentVurderinger() {
+  document.getElementById('oversikt-innhold').innerHTML =
+    '<div class="loading-state"><div class="loading-spinner"></div>Laster vurderinger...</div>';
+  try {
+    const res = await fetch(`${PROXY}/notion/v1/databases/${DB_ID}/query`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sorts: [{ property: 'Dato', direction: 'ascending' }], page_size: 100 })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Feil ved henting');
+
+    alleVurderinger = data.results.map(s => {
+      const p = s.properties;
+      return {
+        tittel:  p.Tittel?.title?.[0]?.plain_text ?? '–',
+        dato:    p.Dato?.date?.start ?? '',
+        uke:     p.Uke?.number ?? '',
+        fag:     p.Fag?.select?.name ?? '',
+        type:    p.Type?.select?.name ?? '',
+        halvaar: p.Halvår?.select?.name ?? '',
+        laerer:  p.Lærer?.rich_text?.[0]?.plain_text ?? '',
+      };
+    });
+
+    document.getElementById('count-badge').textContent = alleVurderinger.length;
+    filtrerTabell();
+  } catch (e) {
+    document.getElementById('oversikt-innhold').innerHTML =
+      `<div class="empty-state">Feil: ${e.message}</div>`;
+  }
+}
+
+function filtrerTabell() {
+  const ff = document.getElementById('filter-fag').value;
+  const ft = document.getElementById('filter-type').value;
+
+  const filtrert = alleVurderinger.filter(v =>
+    (!ff || v.fag === ff) &&
+    (!ft || v.type.toLowerCase().startsWith(ft))
+  );
+  visTabell(filtrert);
+}
+
+function visTabell(liste) {
+  if (!liste.length) {
+    document.getElementById('oversikt-innhold').innerHTML =
+      '<div class="empty-state">Ingen vurderinger funnet.</div>';
+    return;
+  }
+  const rader = liste.map(v => {
+    const cls = v.type.startsWith('Stor') ? 'badge-stor'
+              : v.type.startsWith('Middels') ? 'badge-middels'
+              : v.type ? 'badge-liten' : '';
+    const kort = v.type.startsWith('Stor') ? 'Stor'
+               : v.type.startsWith('Middels') ? 'Middels'
+               : v.type ? 'Liten' : '–';
+    const dato = v.dato
+      ? new Date(v.dato).toLocaleDateString('nb-NO', { day:'numeric', month:'short' })
+      : '–';
+    return `<tr>
+      <td class="td-tittel">${esc(v.tittel)}</td>
+      <td class="td-dato">${dato}</td>
+      <td class="td-uke">${v.uke || '–'}</td>
+      <td><span class="fag-badge">${esc(v.fag)}</span></td>
+      <td>${cls ? `<span class="badge ${cls}">${kort}</span>` : '–'}</td>
+      <td style="color:var(--text-muted);font-size:12px">${esc(v.laerer)}</td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('oversikt-innhold').innerHTML = `
+    <div class="table-wrap"><table>
+      <thead><tr>
+        <th>Tittel</th><th>Dato</th><th>Uke</th><th>Fag</th><th>Type</th><th>Lærer</th>
+      </tr></thead>
+      <tbody>${rader}</tbody>
+    </table></div>`;
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 }
 </script>
 </body>

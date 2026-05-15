@@ -262,6 +262,40 @@
   .type-knapp.liten-btn.valgt   { background:#eaf3de; border-color:#639922; color:#3b6d11; }
 
   .type-knapp:hover { border-color:var(--border-focus); color:var(--text); }
+
+  .rediger-banner {
+    display:none;
+    align-items:center;
+    justify-content:space-between;
+    padding:10px 14px;
+    background:#faeeda;
+    border:1px solid #ef9f27;
+    border-radius:var(--radius);
+    font-size:13px;
+    font-weight:500;
+    color:#633806;
+    margin-bottom:4px;
+  }
+  .rediger-banner.synlig { display:flex; }
+  .avbryt-lenke {
+    font-size:13px; font-weight:500;
+    color:#633806; cursor:pointer;
+    text-decoration:underline; background:none; border:none;
+    font-family:inherit; padding:0;
+  }
+
+  .btn-rediger {
+    padding:5px 10px;
+    font-size:12px; font-weight:500; font-family:inherit;
+    color:var(--text-muted);
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    cursor:pointer;
+    transition:all 0.15s;
+    white-space:nowrap;
+  }
+  .btn-rediger:hover { border-color:var(--border-focus); color:var(--text); }
 </style>
 </head>
 <body>
@@ -276,6 +310,11 @@
   <div id="panel-skjema" class="panel active">
     <div class="card">
       <div class="form-grid">
+
+        <div class="rediger-banner" id="rediger-banner">
+          <span>✏️ Redigeringsmodus</span>
+          <button class="avbryt-lenke" onclick="avbrytRediger()">Avbryt</button>
+        </div>
 
         <div>
           <label>Tittel <span class="req">*</span></label>
@@ -348,6 +387,8 @@
         </div>
 
         <div class="divider"></div>
+
+        <input type="hidden" id="rediger-id" value="">
 
         <button class="btn-primary" id="lagre-btn" onclick="lagreVurdering()">
           <div class="spinner" id="spinner"></div>
@@ -505,19 +546,29 @@ async function lagreVurdering() {
   if (komm)    props['Kommentar'] = { rich_text: [{ text: { content: komm } }] };
 
   try {
-    const res = await fetch(`${PROXY}/notion/v1/pages`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ parent: { database_id: DB_ID }, properties: props })
-    });
+    const redigerId = document.getElementById('rediger-id').value;
+    const erRediger = !!redigerId;
+    const url = erRediger
+      ? `${PROXY}/notion/v1/pages/${redigerId}`
+      : `${PROXY}/notion/v1/pages`;
+    const method = erRediger ? 'PATCH' : 'POST';
+    const body = erRediger
+      ? JSON.stringify({ properties: props })
+      : JSON.stringify({ parent: { database_id: DB_ID }, properties: props });
+
+    const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body });
     const data = await res.json();
     if (!res.ok) throw new Error(data.message || 'Ukjent feil fra Notion');
-    visToast('✓ Vurderingen ble lagret!', 'success');
+
+    visToast(erRediger ? '✓ Vurderingen ble oppdatert!' : '✓ Vurderingen ble lagret!', 'success');
     ['tittel','dato','uke','kommentar'].forEach(id => document.getElementById(id).value = '');
     ['fag'].forEach(id => document.getElementById(id).selectedIndex = 0);
     oppdaterLaerere();
     document.getElementById('type').value = '';
     document.querySelectorAll('.type-knapp').forEach(b => b.classList.remove('valgt'));
+    document.getElementById('rediger-id').value = '';
+    document.getElementById('rediger-banner').classList.remove('synlig');
+    document.getElementById('btn-tekst').textContent = 'Lagre i Notion';
     alleVurderinger = [];
   } catch (e) {
     visToast('✗ Feil: ' + e.message, 'error');
@@ -543,6 +594,7 @@ async function hentVurderinger() {
     alleVurderinger = data.results.map(s => {
       const p = s.properties;
       return {
+        id:      s.id,
         tittel:  p.Tittel?.title?.[0]?.plain_text ?? '–',
         dato:    p.Dato?.date?.start ?? '',
         uke:     p.Uke?.number ?? '',
@@ -595,16 +647,61 @@ function visTabell(liste) {
       <td><span class="fag-badge">${esc(v.fag)}</span></td>
       <td>${cls ? `<span class="badge ${cls}">${kort}</span>` : '–'}</td>
       <td style="color:var(--text-muted);font-size:12px">${esc(v.laerer)}</td>
+      <td><button class="btn-rediger" onclick="startRediger('${v.id}')">Rediger</button></td>
     </tr>`;
   }).join('');
 
   document.getElementById('oversikt-innhold').innerHTML = `
     <div class="table-wrap"><table>
       <thead><tr>
-        <th>Tittel</th><th>Dato</th><th>Uke</th><th>Fag</th><th>Type</th><th>Lærer</th>
+        <th>Tittel</th><th>Dato</th><th>Uke</th><th>Fag</th><th>Type</th><th>Lærer</th><th></th>
       </tr></thead>
       <tbody>${rader}</tbody>
     </table></div>`;
+}
+
+function startRediger(id) {
+  const v = alleVurderinger.find(x => x.id === id);
+  if (!v) return;
+
+  document.getElementById('rediger-id').value = id;
+  document.getElementById('tittel').value = v.tittel !== '–' ? v.tittel : '';
+  document.getElementById('dato').value = v.dato;
+  document.getElementById('uke').value = v.uke || '';
+  document.getElementById('kommentar').value = v.komm || '';
+
+  const fagSel = document.getElementById('fag');
+  fagSel.value = v.fag;
+  oppdaterLaerere();
+  document.getElementById('laerer').value = v.laerer;
+
+  // Sett type-knapp
+  document.querySelectorAll('.type-knapp').forEach(b => b.classList.remove('valgt'));
+  document.getElementById('type').value = v.type;
+  if (v.type.startsWith('Stor'))    document.querySelector('.stor-btn').classList.add('valgt');
+  else if (v.type.startsWith('Middels')) document.querySelector('.middels-btn').classList.add('valgt');
+  else if (v.type.startsWith('Liten'))   document.querySelector('.liten-btn').classList.add('valgt');
+
+  document.getElementById('rediger-banner').classList.add('synlig');
+  document.getElementById('btn-tekst').textContent = 'Oppdater i Notion';
+
+  // Bytt til skjema-fanen
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelector('.tab').classList.add('active');
+  document.getElementById('panel-skjema').classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function avbrytRediger() {
+  document.getElementById('rediger-id').value = '';
+  document.getElementById('rediger-banner').classList.remove('synlig');
+  document.getElementById('btn-tekst').textContent = 'Lagre i Notion';
+  ['tittel','dato','uke','kommentar'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('fag').selectedIndex = 0;
+  oppdaterLaerere();
+  document.getElementById('type').value = '';
+  document.querySelectorAll('.type-knapp').forEach(b => b.classList.remove('valgt'));
 }
 
 function esc(s) {
